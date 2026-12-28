@@ -11,7 +11,7 @@ import {
   GraduationCap, 
   SearchCode,
   ArrowRight,
-  Sparkles,
+  ShieldAlert,
   Download
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -107,7 +107,7 @@ export function CommandMenu() {
                 }}
               />
               <CommandItem 
-                icon={Sparkles} 
+                icon={ShieldAlert} 
                 label="Identify At-Risk Students" 
                 onClick={() => navigate("/audit")}
               />

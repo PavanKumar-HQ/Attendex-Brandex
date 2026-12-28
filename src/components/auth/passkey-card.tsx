@@ -6,7 +6,6 @@ import {
   CheckCircle2, 
   ShieldCheck, 
   ArrowRight, 
-  Sparkles, 
   Smartphone, 
   Laptop, 
   KeyRound, 
@@ -180,7 +179,7 @@ export function PasskeyCard() {
           {[
             { label: "Android, Windows & macOS", desc: "Native lock screen biometrics & PIN", icon: Smartphone },
             { label: "Permission-Guarded", desc: "Explicit authorization on every device", icon: ShieldCheck },
-            { label: "Zero-Password Access", desc: "Unlock workspace in under a second", icon: Sparkles }
+            { label: "Zero-Password Access", desc: "Unlock workspace in under a second", icon: KeyRound }
           ].map((item, idx) => (
             <div key={idx} className="flex items-start gap-3 bg-white/70 border border-slate-200/80 p-3.5 rounded-2xl shadow-2xs backdrop-blur-xs">
               <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">

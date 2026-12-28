@@ -14,7 +14,6 @@ import {
   ExternalLink,
   ChevronUp,
   ChevronDown,
-  Sparkles,
   Info
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";

@@ -303,7 +303,10 @@ test("LIFECYCLE CHAIN 5: Proctor Consultation Booking, Real-time Slot Lock & Con
   // 4. Faculty completes the consultation
   const decideReq = new NextRequest("http://localhost:3000/api/proctor/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       requestId,
       action: "COMPLETED",

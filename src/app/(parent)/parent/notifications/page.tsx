@@ -39,18 +39,11 @@ export default function ParentNotificationsPage() {
     const fetchNotifications = async () => {
       try {
         setLoading(true);
-        const { data: { user } } = await supabase.auth.getUser();
-        let query = supabase
+        const { data, error } = await supabase
           .from('notifications')
           .select('*')
           .order('created_at', { ascending: false })
           .limit(20);
-
-        if (user) {
-          query = query.or(`user_id.eq.${user.id},role.eq.PARENT`);
-        }
-
-        const { data, error } = await query;
         if (!error && data && data.length > 0) {
           const mapped: NotificationItem[] = data.map((n: any) => ({
             id: n.id,
@@ -58,8 +51,8 @@ export default function ParentNotificationsPage() {
             title: n.title,
             desc: n.message,
             time: n.created_at ? new Date(n.created_at).toLocaleDateString() : "Recent",
-            isNew: !n.is_read,
-            action: n.action_type === 'leave' ? 'leave' : n.action_type === 'fee' ? 'fee' : null
+            isNew: false,
+            action: n.category === 'LEAVE' ? 'leave' : n.category === 'FEE' ? 'fee' : null
           }));
           setNotifications(mapped);
         } else {
@@ -77,19 +70,8 @@ export default function ParentNotificationsPage() {
     }, []);
 
     const markAllAsRead = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          await supabase
-            .from('notifications')
-            .update({ is_read: true })
-            .eq('user_id', user.id);
-        }
-        setNotifications(prev => prev.map(n => ({ ...n, isNew: false })));
-        toast.success("All alerts marked as acknowledged");
-      } catch {
-        toast.error("Failed to update notifications");
-      }
+      setNotifications(prev => prev.map(n => ({ ...n, isNew: false })));
+      toast.success("All alerts marked as acknowledged");
     };
 
     return (

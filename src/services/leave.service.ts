@@ -84,8 +84,9 @@ export const leaveService = {
       if (user?.id) {
         await supabase.from("notifications").insert({
           institution_id: institutionId,
-          user_id: user.id,
-          type: "LEAVE_SUBMITTED",
+          sender_id: user.id,
+          category: "LEAVE_SUBMITTED",
+          priority: "NORMAL",
           title: "Leave Application Submitted",
           message: `Your ${payload.leaveType.toLowerCase()} leave request for ${payload.startDate} to ${payload.endDate} has been forwarded for approval.`
         });

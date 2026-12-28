@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverState } from "@/lib/server-state";
+import { verifyServerRole } from "@/lib/rbac-guard";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -22,6 +23,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = verifyServerRole(req, ["TEACHER", "ADMIN", "PRINCIPAL", "SUPER_ADMIN"]);
+    if (!auth.authorized) return auth.errorResponse!;
+
     const body = await req.json();
     const { entries } = body;
 

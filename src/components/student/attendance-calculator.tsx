@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calculator, ShieldCheck, ShieldAlert, Sparkles, Plus, Minus, RotateCcw } from "lucide-react";
+import { Calculator, ShieldCheck, ShieldAlert, Plus, Minus, RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 

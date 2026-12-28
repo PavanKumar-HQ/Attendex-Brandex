@@ -5,7 +5,7 @@ import { PageTransition } from "@/components/ui/page-transition";
 import { Card } from "@/components/ui/card";
 import {
     Clock, User, MapPin, Calendar,
-    UploadCloud, RefreshCcw, Sparkles, FileSpreadsheet,
+    UploadCloud, RefreshCcw, Bell, FileSpreadsheet,
     BookOpen, Download, AlertCircle, CheckCircle2, ChevronRight
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
@@ -341,7 +341,7 @@ export default function StudentTimetable({ isParentView = false, isTeacherView =
                             <Card className="border border-slate-200 rounded-2xl bg-white shadow-sm p-6 space-y-4">
                                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                                        <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                                        <Bell className="w-3.5 h-3.5 text-blue-600" />
                                         Department Notices
                                     </h3>
                                 </div>

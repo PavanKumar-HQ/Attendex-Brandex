@@ -6,8 +6,7 @@ import {
   GraduationCap, 
   Users, 
   UserCheck, 
-  ChevronDown,
-  Sparkles
+  ChevronDown
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -55,7 +54,7 @@ export function RoleSwitcher() {
       <PopoverContent align="end" className="w-72 p-2 rounded-2xl shadow-xl border-slate-200 bg-white">
         <div className="px-3 py-2 border-b border-slate-100">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-amber-500" />
+            <ShieldCheck className="w-3 h-3 text-blue-600" />
             Switch Active Role Context
           </p>
           <p className="text-xs text-slate-500 font-medium mt-0.5">Test cross-portal workflows in real time</p>

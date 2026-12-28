@@ -13,7 +13,6 @@ import {
   Settings, 
   Key, 
   ArrowRight,
-  Sparkles,
   Search
 } from "lucide-react";
 import { Card } from "@/components/ui/card";

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { GraduationCap, Mail, ArrowLeft, KeyRound, Sparkles, User, ShieldCheck, CheckCircle2, Lock, Smartphone } from "lucide-react";
+import { GraduationCap, Mail, ArrowLeft, KeyRound, User, ShieldCheck, CheckCircle2, Lock, Smartphone } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";

@@ -13,7 +13,6 @@ import {
   ArrowRight,
   Activity,
   Layers,
-  Sparkles,
   UserPlus,
   Plus,
   Mail,

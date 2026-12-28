@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyServerRole } from "@/lib/rbac-guard";
 import { serverState } from "@/lib/server-state";
 import { computePasswordHash } from "@/lib/server-auth";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -8,6 +9,9 @@ export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
   try {
+    const auth = verifyServerRole(req, ["TEACHER", "ADMIN", "PRINCIPAL", "SUPER_ADMIN"]);
+    if (!auth.authorized) return auth.errorResponse!;
+
     const { searchParams } = new URL(req.url);
     const search = (searchParams.get("search") || "").toLowerCase().trim();
     const classId = searchParams.get("class_id");
@@ -55,6 +59,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = verifyServerRole(req, ["TEACHER", "ADMIN", "PRINCIPAL", "SUPER_ADMIN"]);
+    if (!auth.authorized) return auth.errorResponse!;
+
     const body = await req.json();
 
     // Bulk or single

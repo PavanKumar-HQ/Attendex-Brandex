@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 import { GET as getProctorRequests } from "@/app/api/proctor/route";
 import { POST as bookConsultation } from "@/app/api/proctor/book/route";
 import { POST as decideConsultation } from "@/app/api/proctor/decide/route";
@@ -96,7 +97,10 @@ test("PROCTOR PIPELINE: Test 4 - Faculty Confirms and Resolves Consultation", as
   // Faculty schedules open slot 10:00 AM
   const scheduleReq = new NextRequest("http://localhost:3000/api/proctor/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       requestId: pending.id,
       action: "SCHEDULED",
@@ -115,7 +119,10 @@ test("PROCTOR PIPELINE: Test 4 - Faculty Confirms and Resolves Consultation", as
   // Complete consultation
   const completeReq = new NextRequest("http://localhost:3000/api/proctor/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       requestId: pending.id,
       action: "COMPLETED",

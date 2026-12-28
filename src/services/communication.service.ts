@@ -15,10 +15,17 @@ export const communicationService = {
   },
 
   async broadcastNotification(notification: { title: string; message: string; type: string; recipient_id?: string }) {
-    // Save to historical notifications table
+    // Save to historical notifications table (aligned with DB schema)
     const { data, error } = await supabase
       .from('notifications')
-      .insert(notification);
+      .insert({
+        institution_id: '00000000-0000-0000-0000-000000000001',
+        sender_id: notification.recipient_id || 'aa000000-0000-0000-0000-000000000001',
+        title: notification.title,
+        message: notification.message,
+        category: notification.type || 'GENERAL',
+        priority: 'NORMAL'
+      });
     
     if (error) throw error;
 
@@ -31,12 +38,12 @@ export const communicationService = {
     return data;
   },
 
-  async getNotifications(recipientId?: string) {
-    let query = supabase.from('notifications').select('*').order('created_at', { ascending: false });
-    if (recipientId) {
-      query = query.or(`recipient_id.eq.${recipientId},recipient_id.is.null`);
-    }
-    const { data, error } = await query.limit(10);
+  async getNotifications(_recipientId?: string) {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(10);
     if (error) throw error;
     return data;
   }

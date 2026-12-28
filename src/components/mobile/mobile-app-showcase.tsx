@@ -21,7 +21,6 @@ import {
   Receipt,
   UserCheck,
   Send,
-  Sparkles,
   ArrowRight,
   UserCircle2,
   LogIn,

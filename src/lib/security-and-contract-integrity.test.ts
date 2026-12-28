@@ -205,7 +205,10 @@ test("MARKS PIPELINE: Real-time sync reflects teacher submission directly into s
   // Teacher submits continuous assessment marks
   const postReq = new NextRequest("http://localhost:3000/api/marks", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       class_id: "cls-csa",
       subject_id: "sub-cs401",

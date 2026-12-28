@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverState } from "@/lib/server-state";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { verifyServerRole } from "@/lib/rbac-guard";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = verifyServerRole(req, ["STUDENT", "PARENT", "TEACHER", "ADMIN", "PRINCIPAL", "SUPER_ADMIN"]);
+    if (!auth.authorized) return auth.errorResponse!;
+
     const { studentId, rollNumber, phone } = await req.json();
+
+    if (auth.role === "STUDENT" && auth.studentRoll && rollNumber && rollNumber.toUpperCase() !== auth.studentRoll.toUpperCase()) {
+      return NextResponse.json({ success: false, message: "Forbidden: cannot modify another student's contact." }, { status: 403 });
+    }
 
     if (!phone || String(phone).trim().length < 8) {
       return NextResponse.json(

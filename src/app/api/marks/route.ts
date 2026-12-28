@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyServerRole } from "@/lib/rbac-guard";
 import { serverState, ServerMarksRecord } from "@/lib/server-state";
 import { calculateFinalMarks, calculateAttendanceMarks, calculateCIAMarks, calculateTestMarks } from "@/services/marks.service";
 import { cacheManager } from "@/lib/cache-manager";
@@ -197,6 +198,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = verifyServerRole(req, ["TEACHER", "ADMIN", "PRINCIPAL", "SUPER_ADMIN"]);
+    if (!auth.authorized) return auth.errorResponse!;
+
     const body = await req.json();
     const { class_id, subject_id, records } = body;
 

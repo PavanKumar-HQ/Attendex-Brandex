@@ -3,6 +3,7 @@ import { z } from "zod";
 import { serverState } from "@/lib/server-state";
 import { supabase } from "@/lib/supabase";
 import { checkSlotCollision } from "@/lib/proctor-slots";
+import { verifyServerRole } from "@/lib/rbac-guard";
 
 const decideProctorSchema = z.object({
   requestId: z.string().min(1),
@@ -15,6 +16,9 @@ const decideProctorSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = verifyServerRole(req, ["TEACHER", "ADMIN", "PRINCIPAL", "SUPER_ADMIN"]);
+    if (!auth.authorized) return auth.errorResponse!;
+
     const body = await req.json();
     const validated = decideProctorSchema.parse(body);
 

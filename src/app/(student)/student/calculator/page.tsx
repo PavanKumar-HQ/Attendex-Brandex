@@ -7,7 +7,6 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
   Calculator, 
-  Sparkles, 
   ShieldCheck, 
   AlertTriangle, 
   Info, 
@@ -28,7 +27,7 @@ export default function StudentCalculatorPage() {
           <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" /> University 75% Attendance Rule
+                <ShieldCheck className="w-3.5 h-3.5" /> University 75% Attendance Rule
               </span>
             </div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">

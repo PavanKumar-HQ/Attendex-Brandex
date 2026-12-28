@@ -18,7 +18,6 @@ import {
   Users, 
   UserX, 
   Activity, 
-  Sparkles, 
   LayoutList, 
   LayoutGrid, 
   Send, 

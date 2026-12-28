@@ -11,7 +11,6 @@ import {
   CheckCircle2, 
   Clock, 
   BookOpen, 
-  Sparkles, 
   Medal,
   UserCheck
 } from "lucide-react";
@@ -112,7 +111,7 @@ export default function ParentConductPage() {
           {/* Faculty Commendation Feed */}
           <Card className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+              <Award className="w-3.5 h-3.5 text-amber-500" />
               Faculty Commendations &amp; Merits
             </h3>
 

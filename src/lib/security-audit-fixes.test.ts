@@ -95,3 +95,60 @@ test("SECURITY: Account recovery must not leak PIN in response outside test mode
     env.NODE_ENV = prev;
   }
 });
+
+test("SECURITY: Unauthenticated requests to protected mutation and audit routes must return 401", async () => {
+  const { POST: marksPOST } = await import("@/app/api/marks/route");
+  const { POST: proctorDecidePOST } = await import("@/app/api/proctor/decide/route");
+  const { GET: studentsGET, POST: studentsPOST } = await import("@/app/api/students/route");
+  const { POST: classesPOST } = await import("@/app/api/classes/route");
+  const { POST: claimPOST } = await import("@/app/api/classes/claim/route");
+  const { POST: subjectsPOST, PUT: subjectsPUT } = await import("@/app/api/subjects/route");
+  const { POST: sportsPOST } = await import("@/app/api/sports/route");
+  const { GET: auditGET } = await import("@/app/api/audit/route");
+  const { POST: updateContactPOST } = await import("@/app/api/student/update-contact/route");
+
+  const checks = [
+    marksPOST(new NextRequest("http://localhost:3000/api/marks", { method: "POST", body: JSON.stringify({ records: [] }) })),
+    proctorDecidePOST(new NextRequest("http://localhost:3000/api/proctor/decide", { method: "POST", body: JSON.stringify({ requestId: "1", action: "SCHEDULED" }) })),
+    studentsGET(new NextRequest("http://localhost:3000/api/students")),
+    studentsPOST(new NextRequest("http://localhost:3000/api/students", { method: "POST", body: JSON.stringify({ name: "X", roll: "X1" }) })),
+    classesPOST(new NextRequest("http://localhost:3000/api/classes", { method: "POST", body: JSON.stringify({ name: "C1" }) })),
+    claimPOST(new NextRequest("http://localhost:3000/api/classes/claim", { method: "POST", body: JSON.stringify({ class_id: "c1", subject_id: "s1" }) })),
+    subjectsPOST(new NextRequest("http://localhost:3000/api/subjects", { method: "POST", body: JSON.stringify({ code: "CS1", name: "S1" }) })),
+    subjectsPUT(new NextRequest("http://localhost:3000/api/subjects", { method: "PUT", body: JSON.stringify({ id: "s1" }) })),
+    sportsPOST(new NextRequest("http://localhost:3000/api/sports", { method: "POST", body: JSON.stringify({ event_name: "Run" }) })),
+    auditGET(new NextRequest("http://localhost:3000/api/audit")),
+    updateContactPOST(new NextRequest("http://localhost:3000/api/student/update-contact", { method: "POST", body: JSON.stringify({ phone: "9876543210" }) })),
+  ];
+
+  const responses = await Promise.all(checks);
+  for (const res of responses) {
+    assert.equal(res.status, 401, `Expected 401 Unauthorized for ${res.url || "route"}, got ${res.status}`);
+  }
+});
+
+test("SECURITY: STUDENT session must receive 403 Forbidden on faculty/admin mutation routes", async () => {
+  const { SESSION_COOKIE_NAME, signSessionToken } = await import("@/lib/session");
+  const studentCookie = `${SESSION_COOKIE_NAME}=${signSessionToken("STUDENT")}`;
+
+  const { POST: marksPOST } = await import("@/app/api/marks/route");
+  const { POST: proctorDecidePOST } = await import("@/app/api/proctor/decide/route");
+  const { POST: studentsPOST } = await import("@/app/api/students/route");
+  const { POST: claimPOST } = await import("@/app/api/classes/claim/route");
+  const { POST: subjectsPOST } = await import("@/app/api/subjects/route");
+  const { POST: sportsPOST } = await import("@/app/api/sports/route");
+
+  const reqs = [
+    marksPOST(new NextRequest("http://localhost:3000/api/marks", { method: "POST", headers: { Cookie: studentCookie }, body: JSON.stringify({ records: [] }) })),
+    proctorDecidePOST(new NextRequest("http://localhost:3000/api/proctor/decide", { method: "POST", headers: { Cookie: studentCookie }, body: JSON.stringify({ requestId: "1", action: "SCHEDULED" }) })),
+    studentsPOST(new NextRequest("http://localhost:3000/api/students", { method: "POST", headers: { Cookie: studentCookie }, body: JSON.stringify({ name: "X", roll: "X1" }) })),
+    claimPOST(new NextRequest("http://localhost:3000/api/classes/claim", { method: "POST", headers: { Cookie: studentCookie }, body: JSON.stringify({ class_id: "c1", subject_id: "s1" }) })),
+    subjectsPOST(new NextRequest("http://localhost:3000/api/subjects", { method: "POST", headers: { Cookie: studentCookie }, body: JSON.stringify({ code: "CS1", name: "S1" }) })),
+    sportsPOST(new NextRequest("http://localhost:3000/api/sports", { method: "POST", headers: { Cookie: studentCookie }, body: JSON.stringify({ event_name: "Run" }) })),
+  ];
+
+  const responses = await Promise.all(reqs);
+  for (const res of responses) {
+    assert.equal(res.status, 403, `Expected 403 Forbidden for STUDENT, got ${res.status}`);
+  }
+});

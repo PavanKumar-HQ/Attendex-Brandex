@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyServerRole } from "@/lib/rbac-guard";
 import { serverState } from "@/lib/server-state";
 import { cacheManager } from "@/lib/cache-manager";
 
@@ -47,6 +48,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = verifyServerRole(req, ["TEACHER", "ADMIN", "PRINCIPAL", "SUPER_ADMIN"]);
+    if (!auth.authorized) return auth.errorResponse!;
+
     const body = await req.json();
     if (!body.name || !body.code) {
       return NextResponse.json({ success: false, error: "Subject name and code are required" }, { status: 400 });
@@ -84,6 +88,9 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const auth = verifyServerRole(req, ["TEACHER", "ADMIN", "PRINCIPAL", "SUPER_ADMIN"]);
+    if (!auth.authorized) return auth.errorResponse!;
+
     const body = await req.json();
     if (!body.id) {
       return NextResponse.json({ success: false, error: "Subject ID required" }, { status: 400 });
