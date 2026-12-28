@@ -10,6 +10,7 @@ import { GET as marksGET, POST as marksPOST } from "@/app/api/marks/route";
 import { serverState } from "@/lib/server-state";
 import { resolveActiveStudent } from "@/lib/student-auth";
 import { NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 
 test("SECURITY: Student Lookup must never disclose cleartext password or raw DOB", async () => {
   const req = new NextRequest("http://localhost:3000/api/auth/student-lookup?q=Aarav");
@@ -109,7 +110,10 @@ test("CONTRACT: Promotion engine enforces graduation boundary and cleans attenda
 
   const req = new NextRequest("http://localhost:3000/api/promotion", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("ADMIN")}`
+    },
     body: JSON.stringify({ class_ids: ["cls-final-yr-test"] })
   });
 

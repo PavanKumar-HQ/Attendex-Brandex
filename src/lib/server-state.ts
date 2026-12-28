@@ -402,9 +402,9 @@ function readStore(): StateStore {
         }
       }
     }
-    if (!parsed.assignments) { parsed.assignments = INITIAL_ASSIGNMENTS; modified = true; }
-    if (!parsed.sports) { parsed.sports = INITIAL_SPORTS; modified = true; }
-    if (!parsed.auditLogs) { parsed.auditLogs = INITIAL_AUDIT_LOGS; modified = true; }
+    if (!parsed.assignments || parsed.assignments.length === 0) { parsed.assignments = INITIAL_ASSIGNMENTS; modified = true; }
+    if (!parsed.sports || parsed.sports.length === 0) { parsed.sports = INITIAL_SPORTS; modified = true; }
+    if (!parsed.auditLogs || parsed.auditLogs.length === 0) { parsed.auditLogs = INITIAL_AUDIT_LOGS; modified = true; }
     if (!parsed.marks) { parsed.marks = []; modified = true; }
     if (!parsed.attendanceSessions) { parsed.attendanceSessions = []; modified = true; }
 

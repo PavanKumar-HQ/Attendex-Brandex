@@ -59,7 +59,10 @@ test("ADVERSARIAL ATTACK 2: Short / Malformed Reason Payload (< 5 chars)", async
 test("ADVERSARIAL ATTACK 3: Rejection Decision Without Mandatory Reviewer Notes", async () => {
   const req = new NextRequest("http://localhost:3000/api/leave/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       leaveId: "00000000-0000-0000-0000-000000000001",
       decision: "REJECTED",
@@ -138,7 +141,10 @@ test("ADVERSARIAL ATTACK 6: Forged / Non-Existent Gatepass Token Verification", 
 test("ADVERSARIAL ATTACK 7: Marks Submission Out-of-Bounds Payload Protection", async () => {
   const invalidMarksReq = new NextRequest("http://localhost:3000/api/marks/submit", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       classId: "00000000-0000-0000-0000-000000000020",
       subjectId: "00000000-0000-0000-0000-000000000010",

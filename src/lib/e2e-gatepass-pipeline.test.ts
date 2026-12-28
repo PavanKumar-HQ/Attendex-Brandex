@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 import { POST as submitGatepass } from "@/app/api/gatepass/submit/route";
 import { GET as getGatepasses } from "@/app/api/gatepass/route";
 import { POST as decideGatepass } from "@/app/api/gatepass/decide/route";
@@ -67,7 +68,10 @@ test("GATEPASS PIPELINE: Test 3 - Teacher Approves Gatepass Request", async () =
 
   const req = new NextRequest("http://localhost:3000/api/gatepass/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       gatepassId,
       decision: "APPROVED",

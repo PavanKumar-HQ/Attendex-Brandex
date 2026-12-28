@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 import { POST as submitLeave } from "@/app/api/leave/submit/route";
 import { GET as getLeaves } from "@/app/api/leave/route";
 import { POST as decideLeave } from "@/app/api/leave/decide/route";
@@ -94,7 +95,10 @@ test("E2E PIPELINE: Test 3 - Teacher Approves Request and State Updates to APPRO
   // 2. Teacher approves
   const decideReq = new NextRequest("http://localhost:3000/api/leave/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       leaveId,
       decision: "APPROVED",
@@ -136,7 +140,10 @@ test("E2E PIPELINE: Test 4 - Teacher Rejection with Mandatory Explanation Note",
   // 1. Reject without note -> Must be rejected with HTTP 400
   const invalidRejectReq = new NextRequest("http://localhost:3000/api/leave/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       leaveId,
       decision: "REJECTED",
@@ -149,7 +156,10 @@ test("E2E PIPELINE: Test 4 - Teacher Rejection with Mandatory Explanation Note",
   // 2. Reject with valid note -> Must succeed
   const validRejectReq = new NextRequest("http://localhost:3000/api/leave/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       leaveId,
       decision: "REJECTED",

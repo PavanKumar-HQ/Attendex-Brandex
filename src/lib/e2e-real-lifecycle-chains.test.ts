@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 import { POST as submitLeave } from "@/app/api/leave/submit/route";
 import { GET as getLeaves } from "@/app/api/leave/route";
 import { POST as decideLeave } from "@/app/api/leave/decide/route";
@@ -54,7 +55,10 @@ test("LIFECYCLE CHAIN 1: Full Leave Application, Approval, Notification & Refres
   // 3. Teacher Approves Leave
   const decideReq = new NextRequest("http://localhost:3000/api/leave/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       leaveId,
       decision: "APPROVED",
@@ -111,7 +115,10 @@ test("LIFECYCLE CHAIN 2: Gatepass Request, QR Nonce Issuance, Decision & Verific
   // 2. Warden approves outpass
   const decideReq = new NextRequest("http://localhost:3000/api/gatepass/decide", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       gatepassId: passId,
       decision: "APPROVED",
@@ -143,7 +150,10 @@ test("LIFECYCLE CHAIN 3: Teacher Attendance Roll-Call, DB Ingestion, Telemetry &
   // 1. Teacher submits period roll-call
   const rollCallReq = new NextRequest("http://localhost:3000/api/attendance/submit", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify({
       classId,
       subjectId,
@@ -195,7 +205,10 @@ test("LIFECYCLE CHAIN 4: Teacher CIA Marks Evaluation, Normalization & SGPA Tran
 
   const req = new NextRequest("http://localhost:3000/api/marks/submit", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`
+    },
     body: JSON.stringify(payload)
   });
 
