@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateStudentCredentials } from "@/lib/student-auth";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,7 +31,14 @@ export async function POST(req: NextRequest) {
       message: authResult.message
     });
 
-    // Set authoritative session cookies
+    // Set authoritative signed session cookie + UI role hint
+    response.cookies.set(SESSION_COOKIE_NAME, signSessionToken("STUDENT"), {
+      path: "/",
+      maxAge: 86400 * 7,
+      sameSite: "lax",
+      httpOnly: true
+    });
+
     response.cookies.set("attendex_demo_session", "STUDENT", {
       path: "/",
       maxAge: 86400 * 7,

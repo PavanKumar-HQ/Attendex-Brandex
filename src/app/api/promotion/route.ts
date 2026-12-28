@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverState } from "@/lib/server-state";
 import { verifyServerRole } from "@/lib/rbac-guard";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -65,6 +66,15 @@ export async function POST(req: NextRequest) {
               promotedStudentCount++;
             }
           }
+
+          if (isSupabaseConfigured) {
+            try {
+              await supabase.from("classes").update({ year: nextYear, semester: nextSem, academic_year: nextAcademicYear }).eq("id", classId);
+              await supabase.from("students").update({ total_sessions: 0, attended_sessions: 0, attendance_percentage: 100.0 }).eq("class_id", classId);
+            } catch {
+              // Non-blocking fallback when classId is a local fixture ID
+            }
+          }
         }
       }
     }
@@ -73,7 +83,7 @@ export async function POST(req: NextRequest) {
       id: `aud-${Date.now()}`,
       action: "ACADEMIC_YEAR_BATCH_PROMOTION",
       entity_type: "classes",
-      performed_by: "Dean of Academic Affairs",
+      performed_by: auth.userName || auth.userEmail || "Dean of Academic Affairs",
       details: `Promoted ${promotedClassCount} class batches (${promotedStudentCount} students moved to next academic year)`,
       timestamp: new Date().toISOString()
     });

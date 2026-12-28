@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 import { POST as submitLeave } from "@/app/api/leave/submit/route";
 import { POST as decideLeave } from "@/app/api/leave/decide/route";
 import { POST as submitGatepass } from "@/app/api/gatepass/submit/route";
@@ -200,7 +201,7 @@ test("ADVERSARIAL ATTACK 9: RBAC Enforcement - Student Cookie Attempting Restric
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Cookie": "attendex_demo_session=STUDENT"
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("STUDENT")}; attendex_demo_session=STUDENT`
     },
     body: JSON.stringify({
       classId: "00000000-0000-0000-0000-000000000001",
@@ -217,7 +218,7 @@ test("ADVERSARIAL ATTACK 9: RBAC Enforcement - Student Cookie Attempting Restric
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Cookie": "attendex_demo_session=STUDENT"
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("STUDENT")}; attendex_demo_session=STUDENT`
     },
     body: JSON.stringify({
       classId: "00000000-0000-0000-0000-000000000001",
@@ -234,7 +235,7 @@ test("ADVERSARIAL ATTACK 9: RBAC Enforcement - Student Cookie Attempting Restric
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Cookie": "attendex_demo_session=STUDENT"
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("STUDENT")}; attendex_demo_session=STUDENT`
     },
     body: JSON.stringify({
       class_ids: ["00000000-0000-0000-0000-000000000001"]
@@ -251,7 +252,7 @@ test("ADVERSARIAL ATTACK 10: Unauthorized Staff Provisioning Attempt", async () 
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Cookie": "attendex_demo_session=STUDENT"
+      "Cookie": `${SESSION_COOKIE_NAME}=${signSessionToken("STUDENT")}; attendex_demo_session=STUDENT`
     },
     body: JSON.stringify({
       fullName: "Infiltrator",

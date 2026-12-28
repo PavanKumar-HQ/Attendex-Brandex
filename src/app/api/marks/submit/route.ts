@@ -83,28 +83,37 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Insert / Upsert Marks Rows
+    // 2. Insert / Upsert Marks Rows (deduplicated by student_id to avoid ON CONFLICT affecting same row twice)
     const allStudents = serverState.getStudents();
-    const markRows = validated.records.map(r => {
-      const matched = allStudents.find(s => 
-        s.id === r.studentId || 
+    const dedupedMarks = new Map<string, {
+      id: string;
+      assessment_component_id: string;
+      student_id: string;
+      marks_obtained: number;
+      is_absent: boolean;
+      entered_by: string;
+    }>();
+
+    for (const r of validated.records) {
+      const matched = allStudents.find(s =>
+        s.id === r.studentId ||
         s.roll_number.toLowerCase() === r.studentId.toLowerCase()
       );
       const studentId = (matched && matched.id.startsWith("cc")) ? matched.id : "cc000000-0000-0000-0000-000000000001";
 
-      return {
+      dedupedMarks.set(studentId, {
         id: randomUUID(),
         assessment_component_id: activeComponentId,
         student_id: studentId,
         marks_obtained: r.marksObtained,
         is_absent: false,
         entered_by: teacherId
-      };
-    });
+      });
+    }
 
     const { error: marksErr } = await supabase
       .from("marks")
-      .upsert(markRows, { onConflict: "assessment_component_id,student_id" });
+      .upsert(Array.from(dedupedMarks.values()), { onConflict: "assessment_component_id,student_id" });
     if (marksErr) {
       console.warn("[Supabase Sync Warning] marks:", marksErr.message);
     }

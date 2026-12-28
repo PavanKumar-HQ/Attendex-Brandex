@@ -23,6 +23,21 @@ const bookConsultationSchema = z.object({
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+let slotBookingLock: Promise<void> = Promise.resolve();
+async function withSlotLock<T>(fn: () => Promise<T> | T): Promise<T> {
+  const prev = slotBookingLock;
+  let release!: () => void;
+  slotBookingLock = new Promise<void>((res) => {
+    release = res;
+  });
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -30,19 +45,6 @@ export async function POST(req: NextRequest) {
 
     const targetDate = validated.scheduledDate || validated.preferredDate || new Date(Date.now() + 86400000).toISOString().split("T")[0];
     const targetTime = validated.scheduledTime || validated.preferredTime || "03:30 PM – 04:00 PM";
-
-    // Check collision if explicit slot selected
-    const { collides, conflictingMeeting } = checkSlotCollision(targetDate, targetTime);
-    if (collides && conflictingMeeting) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `Slot collision: "${targetTime}" on ${targetDate} is already reserved by another consultation. Please select an available slot.`,
-          conflictingMeetingId: conflictingMeeting.id
-        },
-        { status: 409 }
-      );
-    }
 
     const requestId = randomUUID();
     const displayCode = `PR-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -65,8 +67,25 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString()
     };
 
-    // 1. Write to persistent shared file store
-    serverState.addProctorRequest(newRequest);
+    const conflict = await withSlotLock(() => {
+      const { collides, conflictingMeeting } = checkSlotCollision(targetDate, targetTime);
+      if (collides && conflictingMeeting) {
+        return conflictingMeeting;
+      }
+      serverState.addProctorRequest(newRequest);
+      return null;
+    });
+
+    if (conflict) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Slot collision: "${targetTime}" on ${targetDate} is already reserved by another consultation. Please select an available slot.`,
+          conflictingMeetingId: conflict.id
+        },
+        { status: 409 }
+      );
+    }
 
     // 2. Try inserting audit log into PostgreSQL
     try {

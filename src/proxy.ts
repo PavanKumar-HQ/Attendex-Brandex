@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCSPHeader } from "@/lib/middleware-utils";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -55,8 +56,8 @@ export async function proxy(request: NextRequest) {
   const isPublicPage = pathname === "/" || pathname === "/privacy" || pathname === "/terms";
   const isApiRoute   = pathname.startsWith("/api/");
 
-  const demoSession = request.cookies.get("attendex_demo_session")?.value;
-  const isAuthenticated = Boolean(user || demoSession);
+  const signedRole = verifySessionToken(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+  const isAuthenticated = Boolean(user || signedRole);
 
   // Never redirect API routes — they handle their own auth
   if (!isApiRoute && !isAuthenticated && !isAuthPage && !isPublicPage) {
@@ -66,7 +67,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  const effectiveRole = (user ? (user.user_metadata?.role || "TEACHER") : (demoSession || "TEACHER")).toUpperCase();
+  const effectiveRole = (user ? (user.user_metadata?.role || "TEACHER") : (signedRole || "TEACHER")).toUpperCase();
 
   if (isAuthenticated && isAuthPage) {
     const url = request.nextUrl.clone();

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "./session";
 
 export interface ServerAuthContext {
   authorized: boolean;
@@ -17,22 +18,22 @@ export function verifyServerRole(
   req: NextRequest,
   allowedRoles: string[]
 ): ServerAuthContext {
-  const cookieSession = req.cookies.get("attendex_demo_session")?.value;
+  const signedRole = verifySessionToken(req.cookies.get(SESSION_COOKIE_NAME)?.value);
   const userEmail = req.cookies.get("attendex_user_email")?.value || null;
   const userName = req.cookies.get("attendex_user_name")?.value ? decodeURIComponent(req.cookies.get("attendex_user_name")!.value) : null;
   const studentRoll = req.cookies.get("attendex_student_roll")?.value || null;
 
-  // Also inspect Authorization Bearer token header if present
   const authHeader = req.headers.get("authorization");
+  const cronSecret = process.env.CRON_SECRET;
   let bearerRole: string | null = null;
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    const token = authHeader.replace("Bearer ", "").trim();
-    if (token === process.env.CRON_SECRET || token === "attendex_super_secret_cron_token_2026") {
+  if (cronSecret && authHeader?.startsWith("Bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (token === cronSecret) {
       bearerRole = "SUPER_ADMIN";
     }
   }
 
-  const effectiveRole = (bearerRole || cookieSession || "").toUpperCase();
+  const effectiveRole = (bearerRole || signedRole || "").toUpperCase();
   const normalizedAllowed = allowedRoles.map((r) => r.toUpperCase());
 
   // Allow SUPER_ADMIN on any administrative / teacher route
@@ -43,17 +44,6 @@ export function verifyServerRole(
       userEmail,
       userName,
       studentRoll
-    };
-  }
-
-  // In test environment without explicit cookie, default to TEACHER unless explicitly set
-  if (!effectiveRole && process.env.NODE_ENV === "test") {
-    return {
-      authorized: true,
-      role: "TEACHER",
-      userEmail: "faculty@attendex.edu",
-      userName: "Prof. Rajesh Verma",
-      studentRoll: null
     };
   }
 

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { computePasswordHash } from "@/lib/server-auth";
 import { serverState } from "@/lib/server-state";
+import { verifyServerRole } from "@/lib/rbac-guard";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 import { randomUUID } from "node:crypto";
 
 const DEFAULT_INSTITUTION_ID = "00000000-0000-0000-0000-000000000001";
@@ -53,18 +55,8 @@ export async function POST(req: NextRequest) {
     // Only authenticated Institutional Admins or Principals can provision Staff, Faculty, or Admin accounts.
     const isStaffRole = ["SUPER_ADMIN", "ADMIN", "PRINCIPAL", "TEACHER"].includes(cleanRole);
     if (isStaffRole) {
-      const cookieSession = req.cookies.get("attendex_demo_session")?.value?.toUpperCase();
-      const authHeader = req.headers.get("authorization");
-      const isBearerSuperAdmin = authHeader?.startsWith("Bearer ") && 
-        (authHeader.replace("Bearer ", "").trim() === (process.env.CRON_SECRET || "attendex_super_secret_cron_token_2026"));
-      
-      const isAdminSession = isBearerSuperAdmin || 
-                             cookieSession === "ADMIN" || 
-                             cookieSession === "SUPER_ADMIN" || 
-                             cookieSession === "SUPERADMIN" || 
-                             cookieSession === "PRINCIPAL";
-
-      if (!isAdminSession) {
+      const auth = verifyServerRole(req, ["ADMIN", "SUPER_ADMIN", "PRINCIPAL"]);
+      if (!auth.authorized) {
         return NextResponse.json(
           {
             success: false,
@@ -294,6 +286,13 @@ export async function POST(req: NextRequest) {
         role: cleanRole
       },
       message: "Account created successfully! Session established."
+    });
+
+    response.cookies.set(SESSION_COOKIE_NAME, signSessionToken(cleanRole), {
+      path: "/",
+      maxAge: 86400 * 7,
+      sameSite: "lax",
+      httpOnly: true
     });
 
     response.cookies.set("attendex_demo_session", cleanRole, {

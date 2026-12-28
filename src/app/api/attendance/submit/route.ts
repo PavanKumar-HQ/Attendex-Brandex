@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       action: "ATTENDANCE_LOGGED",
       entity_type: "attendance_sessions",
       entity_id: sessionId,
-      performed_by: "Course Faculty",
+      performed_by: auth.userName || auth.userEmail || "Course Faculty",
       details: `Logged period ${period} attendance for ${records.length} students (Subject: ${subjectId})`,
       timestamp: new Date().toISOString()
     });

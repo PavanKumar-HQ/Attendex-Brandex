@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyStaffServerAuth } from "@/lib/server-auth";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,7 +30,14 @@ export async function POST(req: NextRequest) {
       message: result.message
     });
 
-    // Set authoritative session cookie
+    // Set authoritative signed session cookie + UI role hint
+    response.cookies.set(SESSION_COOKIE_NAME, signSessionToken(result.role), {
+      path: "/",
+      maxAge: 86400 * 7,
+      sameSite: "lax",
+      httpOnly: true
+    });
+
     response.cookies.set("attendex_demo_session", result.role, {
       path: "/",
       maxAge: 86400 * 7,

@@ -7,8 +7,8 @@ export async function GET(request: Request) {
   try {
     // Enforce strict fail-closed Authorization for Cron jobs
     const authHeader = request.headers.get('authorization');
-    const cronSecret = process.env.CRON_SECRET || 'attendex_cron_secure_token_default';
-    if (!authHeader || authHeader !== `Bearer ${cronSecret}`) {
+    const cronSecret = process.env.CRON_SECRET;
+    if (!cronSecret || !authHeader || authHeader !== `Bearer ${cronSecret}`) {
       return new NextResponse('Unauthorized: Valid Cron Bearer token is required.', { status: 401 });
     }
 

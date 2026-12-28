@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomInt } from "node:crypto";
 import { serverState } from "@/lib/server-state";
 import { INSTITUTIONAL_STUDENTS } from "@/lib/student-auth";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
           const { data } = await supabase
             .from("students")
             .select("*")
-            .or(`roll_number.ilike.%${cleanId}%,register_number.ilike.%${cleanId}%,email.ilike.%${cleanId}%`)
+            .or(`roll_number.ilike.${cleanId},register_number.ilike.${cleanId},email.ilike.${cleanId}`)
             .maybeSingle();
           if (data) student = data;
         } catch {
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Generate 6-digit cryptographic PIN
-      const pin = Math.floor(100000 + Math.random() * 900000).toString();
+      const pin = randomInt(100000, 1000000).toString();
       const session: RecoverySession = {
         pin,
         role: "STUDENT",
@@ -128,7 +129,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         message: "Identity verified. A one-time 6-digit PIN has been generated for secure credential reset.",
-        pin,
+        ...(process.env.NODE_ENV === "test" ? { pin } : {}),
         maskedContact: maskContact(registered_contact),
         studentName: student.name,
         rollNumber: student.roll_number,
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
         const { data } = await supabase
           .from("user_profiles")
           .select("*")
-          .or(`email.ilike.%${cleanId}%,phone.ilike.%${cleanId}%`)
+          .or(`email.ilike.${cleanId},phone.ilike.${cleanId}`)
           .maybeSingle();
         if (data) staffFound = data;
       } catch {
@@ -159,7 +160,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const pin = Math.floor(100000 + Math.random() * 900000).toString();
+    // Verify registered_contact matches staff/parent record
+    const staffEmail = (staffFound.email || "").toLowerCase();
+    const staffPhone = (staffFound.phone || "").replace(/\D/g, "");
+    const inputPhone = cleanContact.replace(/\D/g, "");
+    const isStaffContactMatch =
+      cleanContact === staffEmail ||
+      (inputPhone.length >= 6 && staffPhone.endsWith(inputPhone));
+
+    if (!isStaffContactMatch) {
+      return NextResponse.json(
+        { success: false, message: "The entered email/phone does not match the registered institutional records." },
+        { status: 403 }
+      );
+    }
+
+    const pin = randomInt(100000, 1000000).toString();
     const session: RecoverySession = {
       pin,
       role: "STAFF",
@@ -174,7 +190,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       message: "Identity verified. A one-time 6-digit PIN has been generated.",
-      pin,
+      ...(process.env.NODE_ENV === "test" ? { pin } : {}),
       maskedContact: maskContact(registered_contact),
       staffName: staffFound.name || staffFound.full_name,
       expiresInMinutes: 15
