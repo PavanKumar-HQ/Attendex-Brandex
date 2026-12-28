@@ -152,3 +152,81 @@ test("SECURITY: STUDENT session must receive 403 Forbidden on faculty/admin muta
     assert.equal(res.status, 403, `Expected 403 Forbidden for STUDENT, got ${res.status}`);
   }
 });
+
+test("DB INTEGRITY: Pipeline sync routes must not trigger FK (23503) or duplicate key (23505) warnings", async () => {
+  const { SESSION_COOKIE_NAME, signSessionToken } = await import("@/lib/session");
+  const teacherCookie = `${SESSION_COOKIE_NAME}=${signSessionToken("TEACHER")}`;
+  const { POST: attPOST } = await import("@/app/api/attendance/submit/route");
+  const { POST: marksPOST } = await import("@/app/api/marks/submit/route");
+  const { POST: leavePOST } = await import("@/app/api/leave/submit/route");
+  const { POST: gpPOST } = await import("@/app/api/gatepass/submit/route");
+
+  const warnings: string[] = [];
+  const origWarn = console.warn;
+  console.warn = (...args: unknown[]) => {
+    warnings.push(args.map(String).join(" "));
+  };
+
+  try {
+    await attPOST(new NextRequest("http://localhost:3000/api/attendance/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({
+        classId: "40000000-0000-0000-0000-000000000001",
+        subjectId: "50000000-0000-0000-0000-000000000001",
+        date: "2026-12-28",
+        period: 1,
+        records: [
+          { studentId: "00000000-0000-0000-0000-000000000030", status: "PRESENT" },
+          { studentId: "00000000-0000-0000-0000-000000000031", status: "ABSENT" }
+        ]
+      })
+    }));
+
+    await marksPOST(new NextRequest("http://localhost:3000/api/marks/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({
+        classId: "40000000-0000-0000-0000-000000000001",
+        subjectId: "50000000-0000-0000-0000-000000000001",
+        assessmentName: "CIA-1",
+        records: [{ studentId: "00000000-0000-0000-0000-000000000030", marksObtained: 35 }]
+      })
+    }));
+
+    await leavePOST(new NextRequest("http://localhost:3000/api/leave/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        studentName: "Test Student",
+        rollNumber: "NONEXISTENT-999",
+        className: "CS-A",
+        leaveType: "MEDICAL",
+        startDate: "2026-12-29",
+        endDate: "2026-12-30",
+        reason: "Medical checkup appointment"
+      })
+    }));
+
+    await gpPOST(new NextRequest("http://localhost:3000/api/gatepass/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        studentName: "Test Student",
+        rollNumber: "NONEXISTENT-999",
+        exitTime: "10:00",
+        expectedReturn: "14:00",
+        destination: "City Hospital",
+        reason: "Routine medical checkup",
+        emergencyContact: "+91 98450 00000"
+      })
+    }));
+  } finally {
+    console.warn = origWarn;
+  }
+
+  const fkOrDupWarnings = warnings.filter(w =>
+    w.includes("violates foreign key constraint") || w.includes("violates unique constraint")
+  );
+  assert.deepEqual(fkOrDupWarnings, [], `Unexpected Postgres constraint warnings: ${fkOrDupWarnings.join(" | ")}`);
+});

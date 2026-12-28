@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabase, resolveDbStudentMap } from "@/lib/supabase";
 import { serverState } from "@/lib/server-state";
 import { cacheManager } from "@/lib/cache-manager";
 import { verifyServerRole } from "@/lib/rbac-guard";
@@ -83,8 +83,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Insert / Upsert Marks Rows (deduplicated by student_id to avoid ON CONFLICT affecting same row twice)
-    const allStudents = serverState.getStudents();
+    // 2. Insert / Upsert Marks Rows (only for students present in Postgres, deduplicated by student_id)
+    const dbStudentMap = await resolveDbStudentMap();
     const dedupedMarks = new Map<string, {
       id: string;
       assessment_component_id: string;
@@ -95,11 +95,8 @@ export async function POST(req: NextRequest) {
     }>();
 
     for (const r of validated.records) {
-      const matched = allStudents.find(s =>
-        s.id === r.studentId ||
-        s.roll_number.toLowerCase() === r.studentId.toLowerCase()
-      );
-      const studentId = (matched && matched.id.startsWith("cc")) ? matched.id : "cc000000-0000-0000-0000-000000000001";
+      const studentId = dbStudentMap.get(r.studentId.toLowerCase());
+      if (!studentId) continue;
 
       dedupedMarks.set(studentId, {
         id: randomUUID(),
@@ -111,11 +108,13 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const { error: marksErr } = await supabase
-      .from("marks")
-      .upsert(Array.from(dedupedMarks.values()), { onConflict: "assessment_component_id,student_id" });
-    if (marksErr) {
-      console.warn("[Supabase Sync Warning] marks:", marksErr.message);
+    if (dedupedMarks.size > 0) {
+      const { error: marksErr } = await supabase
+        .from("marks")
+        .upsert(Array.from(dedupedMarks.values()), { onConflict: "assessment_component_id,student_id" });
+      if (marksErr) {
+        console.warn("[Supabase Sync Warning] marks:", marksErr.message);
+      }
     }
 
     // 3. Update in-memory persistent store

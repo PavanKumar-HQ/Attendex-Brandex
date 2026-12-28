@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabase, resolveDbStudentMap, resolveDbTeacherId } from "@/lib/supabase";
 import { serverState } from "@/lib/server-state";
 import { cacheManager } from "@/lib/cache-manager";
 import { verifyServerRole } from "@/lib/rbac-guard";
@@ -83,41 +83,30 @@ export async function POST(req: NextRequest) {
       ];
       const targetSubjectId = validSubjectIds.includes(subjectId) ? subjectId : "50000000-0000-0000-0000-000000000001";
 
-      const { error: sessionErr } = await supabase
-        .from("attendance_sessions")
-        .insert({
-          id: sessionId,
-          institution_id: institutionId,
-          class_id: targetClassId,
-          subject_id: targetSubjectId,
-          teacher_id: "bb000000-0000-0000-0000-000000000001",
-          date,
-          period_number: period,
-          lecture_type: lectureType,
-          status: "FINALIZED",
-          created_by: "aa000000-0000-0000-0000-000000000002",
-          version: 1,
-          finalized_at: new Date().toISOString()
-        });
+      const dbTeacherId = await resolveDbTeacherId();
+      const dbStudentMap = await resolveDbStudentMap();
 
-      if (sessionErr) {
-        console.warn("[Supabase Sync Warning] attendance_sessions:", sessionErr.message);
-      }
+      const dedupedAttendance = new Map<string, {
+        id: string;
+        session_id: string;
+        student_id: string;
+        status: string;
+        source: string;
+        marked_by: string;
+        version: number;
+      }>();
 
-      const allStudents = serverState.getStudents();
-      const studentMap = new Map(allStudents.map(s => [s.roll_number.toLowerCase(), s.id]));
+      for (const r of records) {
+        const matchedId = dbStudentMap.get(String(r.student_id).toLowerCase());
+        if (!matchedId) continue;
 
-      const attendanceRows = records.map(r => {
-        const matchedId = studentMap.get(r.student_id.toLowerCase()) || 
-          (r.student_id.startsWith("cc") ? r.student_id : "cc000000-0000-0000-0000-000000000001");
-        
         let mappedStatus = (r.status || "PRESENT").toUpperCase();
         if (mappedStatus === "ON_DUTY") mappedStatus = "OD";
         if (!["PRESENT", "ABSENT", "OD", "ML", "LATE", "HOLIDAY"].includes(mappedStatus)) {
           mappedStatus = "PRESENT";
         }
 
-        return {
+        dedupedAttendance.set(matchedId, {
           id: randomUUID(),
           session_id: sessionId,
           student_id: matchedId,
@@ -125,12 +114,37 @@ export async function POST(req: NextRequest) {
           source: "WEB",
           marked_by: "aa000000-0000-0000-0000-000000000002",
           version: 1
-        };
-      });
+        });
+      }
 
-      const { error: recordsErr } = await supabase.from("attendance_records").insert(attendanceRows);
-      if (recordsErr) {
-        console.warn("[Supabase Sync Warning] attendance_records:", recordsErr.message);
+      if (dbTeacherId && dedupedAttendance.size > 0) {
+        const { error: sessionErr } = await supabase
+          .from("attendance_sessions")
+          .insert({
+            id: sessionId,
+            institution_id: institutionId,
+            class_id: targetClassId,
+            subject_id: targetSubjectId,
+            teacher_id: dbTeacherId,
+            date,
+            period_number: period,
+            lecture_type: lectureType,
+            status: "FINALIZED",
+            created_by: "aa000000-0000-0000-0000-000000000002",
+            version: 1,
+            finalized_at: new Date().toISOString()
+          });
+
+        if (sessionErr) {
+          console.warn("[Supabase Sync Warning] attendance_sessions:", sessionErr.message);
+        } else {
+          const { error: recordsErr } = await supabase
+            .from("attendance_records")
+            .insert(Array.from(dedupedAttendance.values()));
+          if (recordsErr) {
+            console.warn("[Supabase Sync Warning] attendance_records:", recordsErr.message);
+          }
+        }
       }
     } catch (err: any) {
       console.warn("[Supabase Network/Driver Exception]:", err?.message);

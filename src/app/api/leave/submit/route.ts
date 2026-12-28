@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabase, resolveDbStudentMap } from "@/lib/supabase";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { serverState } from "@/lib/server-state";
@@ -50,36 +50,38 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString()
     });
 
-    // 2. Try to persist to Supabase PostgreSQL (schema-aligned)
+    // 2. Try to persist to Supabase PostgreSQL (only when student exists in DB)
     try {
-      const student = serverState.getStudents().find(s => 
-        s.id === studentId || 
-        s.roll_number.toLowerCase() === validated.rollNumber.toLowerCase()
-      );
-      const targetStudentId = (student && student.id.startsWith("cc")) ? student.id : "cc000000-0000-0000-0000-000000000001";
-      const dbLeaveType = validated.leaveType === "FAMILY_EMERGENCY" 
-        ? "EMERGENCY" 
-        : validated.leaveType === "SPORTS" 
-        ? "ON_DUTY" 
-        : validated.leaveType;
+      const dbStudentMap = await resolveDbStudentMap();
+      const targetStudentId =
+        dbStudentMap.get(studentId.toLowerCase()) ||
+        dbStudentMap.get(validated.rollNumber.toLowerCase());
 
-      const { error: lvErr } = await supabase
-        .from("leave_requests")
-        .insert({
-          id: leaveId,
-          institution_id: institutionId,
-          student_id: targetStudentId,
-          applied_by_user_id: "aa000000-0000-0000-0000-000000000005",
-          leave_type: dbLeaveType,
-          start_date: validated.startDate,
-          end_date: validated.endDate,
-          reason: validated.reason,
-          document_url: validated.documentUrl || null,
-          status: "PENDING"
-        });
+      if (targetStudentId) {
+        const dbLeaveType = validated.leaveType === "FAMILY_EMERGENCY" 
+          ? "EMERGENCY" 
+          : validated.leaveType === "SPORTS" 
+          ? "ON_DUTY" 
+          : validated.leaveType;
 
-      if (lvErr) {
-        console.warn("[Supabase Sync Warning] leave_requests:", lvErr.message);
+        const { error: lvErr } = await supabase
+          .from("leave_requests")
+          .insert({
+            id: leaveId,
+            institution_id: institutionId,
+            student_id: targetStudentId,
+            applied_by_user_id: "aa000000-0000-0000-0000-000000000002",
+            leave_type: dbLeaveType,
+            start_date: validated.startDate,
+            end_date: validated.endDate,
+            reason: validated.reason,
+            document_url: validated.documentUrl || null,
+            status: "PENDING"
+          });
+
+        if (lvErr) {
+          console.warn("[Supabase Sync Warning] leave_requests:", lvErr.message);
+        }
       }
     } catch (err: any) {
       console.warn("[Supabase Network/Driver Exception leave]:", err?.message);

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabase, resolveDbStudentMap } from "@/lib/supabase";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { serverState } from "@/lib/server-state";
@@ -43,42 +43,44 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString()
     });
 
-    // 2. Insert into PostgreSQL gatepasses table (schema-aligned)
+    // 2. Insert into PostgreSQL gatepasses table (only when student exists in DB)
     let inserted: any = null;
     try {
-      const student = serverState.getStudents().find(s => 
-        s.id === studentId || 
-        s.roll_number.toLowerCase() === validated.rollNumber.toLowerCase()
-      );
-      const targetStudentId = (student && student.id.startsWith("cc")) ? student.id : "cc000000-0000-0000-0000-000000000001";
-      const now = new Date();
-      const returnTime = new Date(now.getTime() + 4 * 3600000);
-      const expiresAt = new Date(now.getTime() + 24 * 3600000);
+      const dbStudentMap = await resolveDbStudentMap();
+      const targetStudentId =
+        dbStudentMap.get(studentId.toLowerCase()) ||
+        dbStudentMap.get(validated.rollNumber.toLowerCase());
 
-      const { data, error: gpErr } = await supabase
-        .from("gatepasses")
-        .insert({
-          id: gpId,
-          institution_id: institutionId,
-          student_id: targetStudentId,
-          category: "DAY_OUTING",
-          departure_time: now.toISOString(),
-          expected_return_time: returnTime.toISOString(),
-          reason: validated.reason,
-          guardian_phone: validated.emergencyContact,
-          guardian_sms_status: "SENT",
-          qr_token: qrNonce,
-          nonce: randomUUID(),
-          expires_at: expiresAt.toISOString(),
-          status: "PENDING"
-        })
-        .select()
-        .single();
+      if (targetStudentId) {
+        const now = new Date();
+        const returnTime = new Date(now.getTime() + 4 * 3600000);
+        const expiresAt = new Date(now.getTime() + 24 * 3600000);
 
-      if (gpErr) {
-        console.warn("[Supabase Sync Warning] gatepasses:", gpErr.message);
-      } else {
-        inserted = data;
+        const { data, error: gpErr } = await supabase
+          .from("gatepasses")
+          .insert({
+            id: gpId,
+            institution_id: institutionId,
+            student_id: targetStudentId,
+            category: "DAY_OUTING",
+            departure_time: now.toISOString(),
+            expected_return_time: returnTime.toISOString(),
+            reason: validated.reason,
+            guardian_phone: validated.emergencyContact,
+            guardian_sms_status: "SENT",
+            qr_token: qrNonce,
+            nonce: randomUUID(),
+            expires_at: expiresAt.toISOString(),
+            status: "PENDING"
+          })
+          .select()
+          .single();
+
+        if (gpErr) {
+          console.warn("[Supabase Sync Warning] gatepasses:", gpErr.message);
+        } else {
+          inserted = data;
+        }
       }
     } catch (err: any) {
       console.warn("[Supabase Network/Driver Exception gatepass]:", err?.message);
