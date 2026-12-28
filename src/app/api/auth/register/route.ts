@@ -309,7 +309,7 @@ export async function POST(req: NextRequest) {
       httpOnly: false
     });
 
-    response.cookies.set("attendex_user_name", encodeURIComponent(fullName.trim()), {
+    response.cookies.set("attendex_user_name", fullName.trim(), {
       path: "/",
       maxAge: 86400 * 7,
       sameSite: "lax",
@@ -317,7 +317,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (cleanRole === "STUDENT") {
-      response.cookies.set("attendex_student_name", encodeURIComponent(fullName.trim()), {
+      response.cookies.set("attendex_student_name", fullName.trim(), {
         path: "/",
         maxAge: 86400 * 7,
         sameSite: "lax",

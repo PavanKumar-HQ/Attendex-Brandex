@@ -15,26 +15,31 @@ export const communicationService = {
   },
 
   async broadcastNotification(notification: { title: string; message: string; type: string; recipient_id?: string }) {
-    // Save to historical notifications table (aligned with DB schema)
+    let senderId = notification.recipient_id;
+    if (!senderId) {
+      const { data: sender } = await supabase
+        .from('user_profiles')
+        .select('id')
+        .in('role', ['PRINCIPAL', 'ADMIN', 'SUPER_ADMIN', 'TEACHER'])
+        .limit(1)
+        .maybeSingle();
+      senderId = sender?.id || 'aa000000-0000-0000-0000-000000000003';
+    }
+
     const { data, error } = await supabase
       .from('notifications')
       .insert({
         institution_id: '00000000-0000-0000-0000-000000000001',
-        sender_id: notification.recipient_id || 'aa000000-0000-0000-0000-000000000001',
+        sender_id: senderId,
         title: notification.title,
         message: notification.message,
         category: notification.type || 'GENERAL',
         priority: 'NORMAL'
-      });
+      })
+      .select()
+      .single();
     
     if (error) throw error;
-
-    // Also drop into the transactional queue
-    await this.enqueueNotification('security_alert', { 
-        title: notification.title, 
-        message: notification.message 
-    }, notification.recipient_id);
-
     return data;
   },
 

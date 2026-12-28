@@ -92,6 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (nameCookie) {
         try {
           resolvedName = decodeURIComponent(nameCookie.split("=")[1]).trim();
+          if (resolvedName.includes("%20")) resolvedName = decodeURIComponent(resolvedName);
         } catch {
           // ignore
         }

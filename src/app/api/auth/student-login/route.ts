@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
       httpOnly: false
     });
 
-    response.cookies.set("attendex_student_name", encodeURIComponent(student.name), {
+    response.cookies.set("attendex_student_name", student.name, {
       path: "/",
       maxAge: 86400 * 7,
       sameSite: "lax",
